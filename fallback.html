@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MX9 Launcher</title>
+<style>
+/* Propositalmente sem grid/gap/inset: precisa funcionar em WebView antigo. */
+*{box-sizing:border-box}
+body{margin:0;background:#0e1014;color:#f3f4f6;font-family:Arial,sans-serif;font-size:16px}
+header{padding:22px 4% 6px;overflow:hidden}
+.brand{font-size:26px;font-weight:700;float:left;margin-top:6px}
+.brand span{color:#78a9ff}
+.actions{float:right}
+button{border:1px solid #42444d;background:#24262d;color:#fff;border-radius:22px;padding:11px 16px;font-size:14px;margin-left:8px;outline:none}
+button:focus{outline:3px solid #fff}
+.info{clear:both;padding-top:10px;color:#a7a9b2;font-size:13px}
+main{padding:6px 3.4% 30px}
+.title{font-size:19px;font-weight:700;margin:16px 0 8px 7px}
+.grid{overflow:hidden}
+.cell{float:left;width:16.66%;padding:7px}
+.app{background:#1c1e25;border:1px solid #343741;border-radius:16px;padding:14px;min-height:118px;outline:none;cursor:pointer}
+.app:focus{outline:3px solid #fff;background:#2a2d37}
+.app img{width:44px;height:44px;border-radius:10px;display:block;margin-bottom:10px}
+.app .name{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{margin:7px;color:#a7a9b2;background:#1c1e25;border-radius:14px;padding:22px;line-height:1.5}
+@media (max-width:900px){.cell{width:25%}}
+@media (max-width:600px){.cell{width:50%}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">MX9 <span>Launcher</span></div>
+  <div class="actions">
+    <button id="bRefresh" onclick="refreshApps()">Atualizar</button>
+    <button id="bRam" onclick="cleanRam()">Limpar RAM</button>
+    <button id="bSettings" onclick="callBool('openSystemSettings','Configurações indisponíveis nesta ROM.')">Configurações</button>
+    <button id="bApps" onclick="callBool('openMemorySettings','Tela de apps indisponível nesta ROM.')">Apps</button>
+    <button id="bHome" onclick="callBool('openHomeSettings','Tela de launcher padrão indisponível.')">Launcher padrão</button>
+    <button id="bFull" onclick="tryFull()">Interface completa</button>
+  </div>
+  <div class="info" id="info"></div>
+</header>
+<main>
+  <div class="title">Seus aplicativos</div>
+  <div class="grid" id="apps"><div class="empty">Carregando aplicativos...</div></div>
+</main>
+<script>
+var allApps = [];
+
+function B() { return window.AndroidBridge || null; }
+function msg(t) { try { if (B() && B().showMessage) B().showMessage(t); } catch (e) {} }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+  });
+}
+
+function refreshApps() {
+  var box = document.getElementById('apps');
+  try {
+    if (!B() || !B().getInstalledApps) throw new Error('Integração Android não encontrada.');
+    allApps = JSON.parse(B().getInstalledApps() || '[]');
+    allApps.sort(function (a, b) { return String(a.name || '').toLowerCase() < String(b.name || '').toLowerCase() ? -1 : 1; });
+    if (!allApps.length) {
+      box.innerHTML = '<div class="empty">Nenhum aplicativo encontrado. Use Atualizar para tentar de novo.</div>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < allApps.length; i++) {
+      var a = allApps[i];
+      html += '<div class="cell"><div class="app" tabindex="0" data-pkg="' + esc(a.packageName) + '">' +
+        (a.icon ? '<img src="' + esc(a.icon) + '" alt="">' : '') +
+        '<div class="name">' + esc(a.name) + '</div></div></div>';
+    }
+    box.innerHTML = html;
+    if (!document.activeElement || document.activeElement === document.body) {
+      var first = box.querySelector('.app');
+      if (first) first.focus();
+    }
+  } catch (e) {
+    box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+  }
+}
+
+function appFrom(el) {
+  while (el && el !== document.body) {
+    if (el.className && String(el.className).indexOf('app') !== -1 && el.getAttribute('data-pkg')) return el;
+    el = el.parentNode;
+  }
+  return null;
+}
+
+function launch(el) {
+  var pkg = el.getAttribute('data-pkg');
+  try { if (!B().launchApp(pkg)) msg('Não foi possível abrir este aplicativo.'); } catch (e) {}
+}
+
+document.getElementById('apps').addEventListener('click', function (ev) {
+  var el = appFrom(ev.target);
+  if (el) launch(el);
+});
+
+document.addEventListener('keydown', function (ev) {
+  var k = ev.keyCode;
+  if ((k === 13 || k === 23 || k === 32) && document.activeElement) {
+    var el = appFrom(document.activeElement);
+    if (el) { ev.preventDefault(); launch(el); }
+  }
+  if (k === 27 || k === 8) { window.handleBack(); }
+});
+
+function callBool(name, failText) {
+  try { if (!B()[name]()) msg(failText); } catch (e) { msg(failText); }
+}
+
+function cleanRam() {
+  try {
+    var r = JSON.parse(B().clearBackgroundCache() || '{}');
+    if (r.ok) msg('Memória: ' + r.freedMb + ' MB liberados. Livre agora: ' + r.availMb + ' de ' + r.totalMb + ' MB.');
+    else msg('Não foi possível limpar a memória.');
+  } catch (e) { msg('Não foi possível limpar a memória.'); }
+}
+
+function tryFull() {
+  try { B().reloadFullUi(); } catch (e) {}
+}
+
+window.handleBack = function () {
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  var first = document.querySelector('.app');
+  if (first) first.focus();
+};
+window.refreshDeviceApps = refreshApps;
+
+(function () {
+  var v = -1;
+  try { v = B() && B().getWebViewVersion ? B().getWebViewVersion() : -1; } catch (e) {}
+  document.getElementById('info').innerHTML = (v > 0 && v < 111)
+    ? 'Interface simples ativa: o WebView deste aparelho é o Chrome ' + v + '. Atualize o "Android System WebView" (111 ou mais novo) para usar a interface completa.'
+    : 'Interface simples ativa.';
+})();
+
+refreshApps();
+</script>
+</body>
+</html>

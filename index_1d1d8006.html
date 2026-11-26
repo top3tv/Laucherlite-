@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mi Box Launcher</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101114;color:#f5f5f7;font:16px Arial,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;padding:26px 4vw 18px}
+.brand{font-size:25px;font-weight:700;letter-spacing:.2px}.sub{color:#a7a9b2;font-size:13px;margin-top:5px}
+.actions{display:flex;gap:10px}button{border:1px solid #42444d;background:#24262d;color:white;border-radius:24px;padding:12px 17px;font-size:14px}
+button:focus,.app:focus{outline:3px solid #fff;outline-offset:3px;transform:scale(1.04)}
+main{padding:10px 4vw 40px}.section{font-size:19px;font-weight:700;margin:18px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:15px}
+.app{min-height:115px;background:#202229;border:1px solid #343741;border-radius:17px;padding:17px;display:flex;flex-direction:column;justify-content:space-between}
+.app .glyph{font-size:28px}.app .name{font-weight:600;overflow-wrap:anywhere}.app small{color:#9da1ad;margin-top:6px}
+.empty{color:#a7a9b2;background:#202229;border-radius:15px;padding:22px;line-height:1.5}
+footer{padding:0 4vw 24px;color:#777b86;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+ <div><div class="brand">Mi Box <span style="color:#78a9ff">Launcher</span></div><div class="sub" id="status">Carregando aplicativos do aparelho…</div></div>
+ <div class="actions">
+  <button onclick="refreshApps()">↻ Atualizar</button>
+  <button onclick="openLauncherSettings()">⚙ Launcher</button>
+  <button onclick="openSystemSettings()">Configurações</button>
+  <button onclick="openMemory()">Memória</button>
+ </div>
+</header>
+<main>
+ <div class="section">Seus aplicativos</div>
+ <div id="apps" class="grid"><div class="empty">Buscando aplicativos instalados…</div></div>
+</main>
+<footer>Mi Box Launcher • Android 7.1 • Use as setas e OK do controle remoto para navegar.</footer>
+<script>
+var allApps=[];
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function refreshApps(){
+ var box=document.getElementById('apps'), status=document.getElementById('status');
+ try{
+  if(!window.AndroidBridge || !AndroidBridge.getInstalledApps) throw new Error('Integração Android não encontrada');
+  var raw=AndroidBridge.getInstalledApps();
+  allApps=JSON.parse(raw||'[]');
+  allApps.sort(function(a,b){return (a.name||'').localeCompare(b.name||'')});
+  status.textContent=allApps.length+' aplicativos encontrados';
+  if(!allApps.length){box.innerHTML='<div class="empty">Nenhum aplicativo com atalho de abertura foi encontrado. Toque em Atualizar para tentar novamente.</div>';return}
+  box.innerHTML=allApps.map(function(a){return '<div class="app" tabindex="0" role="button" data-pkg="'+esc(a.packageName)+'" onclick="launch(this.dataset.pkg)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){launch(this.dataset.pkg)}"><div class="glyph">▣</div><div><div class="name">'+esc(a.name)+'</div><small>'+esc(a.packageName)+'</small></div></div>'}).join('');
+ }catch(e){status.textContent='Falha ao carregar aplicativos';box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+}
+function launch(pkg){try{if(!AndroidBridge.launchApp(pkg))AndroidBridge.showMessage('Não foi possível abrir este aplicativo.')}catch(e){}}
+function openSystemSettings(){try{if(!AndroidBridge.openSystemSettings())AndroidBridge.showMessage('Configurações não disponíveis nesta ROM.')}catch(e){}}
+function openMemory(){try{if(!AndroidBridge.openMemorySettings())AndroidBridge.showMessage('Tela de memória não disponível nesta ROM.')}catch(e){}}
+function openLauncherSettings(){alert('Configurações do launcher: favoritos e personalização serão adicionados nesta tela.')}
+function handleBack(){document.activeElement.blur()}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'||e.key==='Backspace'){handleBack()}});
+window.onload=refreshApps;
+</script>
+</body></html>

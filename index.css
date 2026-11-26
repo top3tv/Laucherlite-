@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #0e1014;
+    color: #f3f4f6;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* TV D-Pad & Keyboard 10-foot Focus Discipline */
+.tv-focusable {
+  outline: none;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tv-focusable:focus-visible {
+  outline: 2px solid var(--tv-accent, #ffffff);
+  outline-offset: 3px;
+  transform: scale(1.025);
+}
+
+/* Ultra-Light 1GB RAM Mode: disables all transitions & transforms to save GPU/RAM during 4K decode */
+.ultra-light .tv-focusable {
+  transition: none !important;
+}
+
+.ultra-light .tv-focusable:focus-visible {
+  transform: none !important;
+  outline: 2px solid var(--tv-accent, #ffffff);
+  outline-offset: 2px;
+}
+
+.ultra-light * {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* Hide scrollbars cleanly for horizontal TV shelves */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-focusable {
+    transition: none;
+  }
+  .tv-focusable:focus-visible {
+    transform: none;
+  }
+}

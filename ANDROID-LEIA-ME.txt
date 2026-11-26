@@ -1,0 +1,38 @@
+MX9 TV Launcher - Android 7.1 (API 25) ou superior
+====================================================
+
+COMO GERAR O APK (sem Android Studio)
+1. Crie um repositório no GitHub e envie TODO o conteúdo desta pasta.
+   (Se o arquivo .github/workflows/build-apk.yml não subir, crie-o pelo site do GitHub.)
+2. Abra Actions > "Build APK" > Run workflow.
+3. Ao terminar, baixe "MX9-TV-Launcher-apk" em Artifacts: dentro está o app-debug.apk.
+
+COMO GERAR O APK (Android Studio)
+1. npm install && npm run build
+2. Copie o conteúdo de dist/ para android/app/src/main/assets/web/
+   (apague dist/assets/aistudio antes, não é necessário).
+3. Abra a pasta android/ no Android Studio (JDK 17, SDK Platform 34) e use
+   Build > Build APK(s). Saída: android/app/build/outputs/apk/debug/app-debug.apk
+
+INSTALAR NA TV BOX
+- adb install -r app-debug.apk   (ou copie o APK por pendrive e abra com um gerenciador de arquivos;
+  libere "Fontes desconhecidas" se o Android pedir).
+- Na primeira abertura o app leva você à tela "Modificar configurações do sistema":
+  ative a chave para o MX9 TV Launcher.
+- Para usar como tela inicial: aperte HOME e escolha "MX9 TV Launcher" > Sempre,
+  ou use o botão "Launcher padrão" (interface simples).
+
+O QUE O ANDROID PERMITE (e o que não permite)
+- Abrir qualquer tela de Configurações: sim (Wi-Fi, rede, tela, apps, detalhes de app, launcher padrão).
+- Alterar configurações: só com a permissão WRITE_SETTINGS liberada pelo usuário (tela acima).
+  O bridge aceita apenas tempo de tela apagada e brilho (setSystemSettingInt).
+- Limpar RAM: encerra apenas processos em segundo plano de apps comuns (KILL_BACKGROUND_PROCESSES).
+- Instalar/desinstalar apps: abre o instalador/loja e a confirmação do sistema; não é silencioso.
+  Instalação silenciosa e mudanças profundas (resolução, Ethernet/IP fixo) exigem root ou app de sistema.
+
+WEBVIEW ANTIGO
+A interface completa (React + Tailwind 4) exige WebView/Chrome 111 ou mais novo. Se o aparelho tiver
+um WebView mais antigo, o app abre sozinho a interface simples (assets/fallback.html), que funciona
+em qualquer WebView. Para ter a interface completa, atualize o "Android System WebView".
+
+Este pacote não foi compilado nem testado em aparelho físico.
